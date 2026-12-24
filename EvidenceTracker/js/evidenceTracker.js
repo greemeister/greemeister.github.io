@@ -54,7 +54,6 @@ var elementTypeCache = [
 
 var evidenceArray = [];
 var excludeEvidenceArray = [];
-var cachedImages = [];
 
 document.addEventListener("keydown", function (event) {
     if (event.key === 'Control') {
@@ -157,28 +156,6 @@ function initializeTracker() {
         });
 
         maxElementTypeID = elementTypeCache.length - 1;
-    })();
-
-    // Initialize image cache
-    (function () {
-        for (let i = 1; i <= maxElementTypeID; i++) {
-            let evidenceStr = getEvidenceByID(i);
-            cachedImages[evidenceStr] = { checked: new Image(), disabled: new Image(), excluded: new Image(), unchecked: new Image() };
-
-            cachedImages[evidenceStr].checked.src = 'checkboxes/checked/' + parseInt(i) + '.png';
-            cachedImages[evidenceStr].excluded.src = 'checkboxes/excluded/' + parseInt(i) + '.png';
-            cachedImages[evidenceStr].unchecked.src = 'checkboxes/unchecked/' + parseInt(i) + '.png';
-        }
-
-        let evidenceStr = "excludeMode";
-        cachedImages[evidenceStr] = { checked: new Image(), disabled: new Image(), excluded: new Image(), unchecked: new Image() };
-        cachedImages[evidenceStr].unchecked.src = 'checkboxes/unchecked/6.png';
-        cachedImages[evidenceStr].checked.src = 'checkboxes/checked/6.png';
-
-        evidenceStr = "showAllGhosts";
-        cachedImages[evidenceStr] = { checked: new Image(), disabled: new Image(), excluded: new Image(), unchecked: new Image() };
-        cachedImages[evidenceStr].unchecked.src = 'checkboxes/unchecked/4.png';
-        cachedImages[evidenceStr].checked.src = 'checkboxes/checked/4.png';
     })();
 
     // Initialize the onClick handlers
@@ -317,7 +294,7 @@ function modifyEvidenceClass(evidence, classname, action = "add") {
 }
 
 function onClickHandler(e) {
-    let evidenceId = getEvidenceByName(e.srcElement.parentNode.id.replace(/_[a-zA-Z0-9]*/, ''));
+    let evidenceId = getEvidenceByName(e.currentTarget.id);
 
     if (evidenceId > 0) {
         toggleEvidence(evidenceId);
@@ -326,32 +303,18 @@ function onClickHandler(e) {
 
 function onExcludeClickHandler(e) {
     excludeMode = !excludeMode;
-    let excludeModeImage
-
-    if (excludeMode)
-        excludeModeImage = cachedImages["excludeMode"].checked.src;
-    else
-        excludeModeImage = cachedImages["excludeMode"].unchecked.src;
-
-    document.getElementById("exclude_evidence_checkbox").setAttribute('src', excludeModeImage);
+    document.getElementById("exclude_remark_wrapper").classList.toggle("active", excludeMode);
 }
 
 function onShowGhostsClickHandler(e) {
     showAllGhosts = !showAllGhosts;
-    let showAllGhostsImage
-
-    if (showAllGhosts)
-        showAllGhostsImage = cachedImages["showAllGhosts"].checked.src;
-    else
-        showAllGhostsImage = cachedImages["showAllGhosts"].unchecked.src;
-
-    document.getElementById("show_all_ghosts_checkbox").setAttribute('src', showAllGhostsImage);
+    document.getElementById("show_all_ghosts_wrapper").classList.toggle("active", showAllGhosts);
     toggleEvidence(null);
 }
 
 function toggleEvidence(evidence) {
     console.clear();
-    let evidenceUsed = [];
+    let evidenceUsed;
 
     if (evidence) {
         let arr = evidenceArray;
@@ -411,31 +374,19 @@ function toggleEvidence(evidence) {
         });
     }
 
-    getRemainingEvidenceIds(evidenceArray, [], excludeEvidenceArray).forEach(evidenceId => {
-        evidenceUsed.push(evidenceId);
-        document.getElementById(getEvidenceByID(evidenceId) + "_checkbox").setAttribute('src', cachedImages[getEvidenceByID(evidenceId)].unchecked.src);
-    })
-
-    for (let i = 0; i < evidenceArray.length; i++) {
-        evidenceUsed.push(evidenceArray[i]);
-        document.getElementById(getEvidenceByID(evidenceArray[i]) + "_checkbox").setAttribute('src', cachedImages[getEvidenceByID(evidenceArray[i])].checked.src);
-    }
-
-    for (let i = 0; i < excludeEvidenceArray.length; i++) {
-        evidenceUsed.push(excludeEvidenceArray[i]);
-        document.getElementById(getEvidenceByID(excludeEvidenceArray[i]) + "_checkbox").setAttribute('src', cachedImages[getEvidenceByID(excludeEvidenceArray[i])].excluded.src);
-    }
+    evidenceUsed = _.union(getRemainingEvidenceIds(evidenceArray, [], excludeEvidenceArray), evidenceArray, excludeEvidenceArray);
 
     for (let i = 1; i <= maxElementTypeID; i++) {
         let element = document.getElementById(getEvidenceByID(i));
         let envelope = document.getElementById(getEvidenceByID(i) + '_envelope');
+
+        element.disabled = !evidenceUsed.includes(i);
 
         if (!evidenceUsed.includes(i)) {
             element.onclick = false;
             element.classList.remove(ecn_enabled);
             envelope.classList.remove(ecn_enabled);
 
-            document.getElementById(getEvidenceByID(i) + "_checkbox").setAttribute('src', cachedImages[getEvidenceByID(i)].unchecked.src);
         } else {
             if (element.onclick != onClickHandler) {
                 element.onclick = onClickHandler;
@@ -450,11 +401,7 @@ function toggleEvidence(evidence) {
 }
 
 function toggleGhost(e) {
-    // Rewind ancestry back to parent div element
-    let element = e.target;
-    while (element.nodeName.toLowerCase() != 'div') {
-        element = element.parentElement;
-    }
+    let element = e.currentTarget;
 
     let total_count = document.querySelectorAll(".ghostentry").length;
     let exclude_count = document.querySelectorAll("#possibleGhosts ." + ecn_excluded).length;
