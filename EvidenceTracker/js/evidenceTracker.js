@@ -140,7 +140,7 @@ function initializeTracker() {
     }
 
     // Set last update and phasmo version text
-    document.getElementById("update-wrapper").innerHTML = "Last updated: " + last_updated + "<br>Server updated: " + server_updated + "<br>Phasmophobia Server: " + server_version;
+    document.getElementById("update-wrapper").innerHTML = "Last updated: " + last_updated + "<br>Server updated: " + server_updated + "<br>Phasmophobia Server: " + server_version + "<br>Lodash v" + _.VERSION;
 
     // Build our element cache (THIS MUST BE FIRST IN THE INITIALIZATION PROCESS!!!)
     (function () {
